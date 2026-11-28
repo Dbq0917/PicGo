@@ -9,6 +9,8 @@ interface ILocales {
   RELOAD_APP: string
   UPLOAD_FAILED: string
   UPLOAD_SUCCEED: string
+  ALBUM_REGISTER_FAILED: string
+  ALBUM_REGISTER_FAILED_TIPS: string
   UPLOAD_PROGRESS: string
   OPERATION_FAILED: string
   OPERATION_SUCCEED: string

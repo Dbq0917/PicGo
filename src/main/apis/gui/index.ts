@@ -7,6 +7,7 @@ import picgo from '@core/picgo'
 import { AlbumDB } from 'apis/core/datastore'
 import { dbPathChecker, defaultConfigPath, getAlbumDBPath } from 'apis/core/datastore/dbChecker'
 import uploader from 'apis/app/uploader'
+import { registerUploadedImagesToAlbum } from 'apis/app/uploader/album'
 import pasteTemplate from '~/main/utils/pasteTemplate'
 import { handleCopyUrl, showNotification as showMainNotification } from '~/main/utils/common'
 import {
@@ -88,8 +89,8 @@ class GuiApi implements IGuiApi {
             // icon: imgs[i].imgUrl
           })
         }, i * 100)
-        await AlbumDB.getInstance().insert(imgs[i])
       }
+      await registerUploadedImagesToAlbum(imgs)
       handleCopyUrl(pasteText.join('\n'))
       if (webContents && !webContents.isDestroyed()) {
         webContents.send(IRPCActionType.UPLOAD_COMPLETED, imgs)

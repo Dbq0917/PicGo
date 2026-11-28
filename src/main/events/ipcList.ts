@@ -11,7 +11,6 @@ import uploader from 'apis/app/uploader'
 import pasteTemplate from '~/main/utils/pasteTemplate'
 import picgo from '@core/picgo'
 import logger from '@core/picgo/logger'
-import { AlbumDB } from '~/main/apis/core/datastore'
 import server from '~/main/server'
 import getPicBeds from '~/main/utils/getPicBeds'
 import shortKeyHandler from 'apis/app/shortKey/shortKeyHandler'
@@ -38,6 +37,7 @@ import {
   uploadClipboardFiles,
   uploadSelectedFiles
 } from '~/main/apis/app/uploader/apis'
+import { registerUploadedImagesToAlbum } from '~/main/apis/app/uploader/album'
 import picgoCoreIPC from './picgoCoreIPC'
 import { handleCopyUrl, showNotification } from '~/main/utils/common'
 import { buildMainPageMenu, buildMiniPageMenu, buildPluginPageMenu, buildPicBedListMenu } from './remotes/menu'
@@ -64,7 +64,7 @@ export default {
           // icon: file[0]
           // icon: img[0].imgUrl
         })
-        await AlbumDB.getInstance().insert(img[0])
+        await registerUploadedImagesToAlbum([img[0]])
         if (!webContents.isDestroyed()) webContents.send('clipboardFiles', [])
         const settingsContents = windowManager.get(IWindowList.SETTING_WINDOW)?.webContents
         if (settingsContents && !settingsContents.isDestroyed()) {

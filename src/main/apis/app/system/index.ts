@@ -8,7 +8,7 @@ import {
 } from 'electron'
 import uploader from 'apis/app/uploader'
 import picgo from '@core/picgo'
-import { AlbumDB } from '~/main/apis/core/datastore'
+import { registerUploadedImagesToAlbum } from 'apis/app/uploader/album'
 import windowManager from 'apis/app/window/windowManager'
 import { IPasteStyle, IWindowList } from '#/types/enum'
 import pasteTemplate from '~/main/utils/pasteTemplate'
@@ -237,8 +237,8 @@ export function createTray () {
               // icon: files[i]
             })
           }, i * 100)
-          await AlbumDB.getInstance().insert(imgs[i])
         }
+        await registerUploadedImagesToAlbum(imgs)
         handleCopyUrl(pasteText.join('\n'))
         if (!webContents.isDestroyed()) webContents.send('dragFiles', imgs)
       }

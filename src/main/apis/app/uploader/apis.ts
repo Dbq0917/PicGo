@@ -2,8 +2,8 @@ import type { WebContents } from 'electron'
 import windowManager from 'apis/app/window/windowManager'
 import { IPasteStyle, IRPCActionType, IWindowList } from '#/types/enum'
 import uploader from '.'
+import { registerUploadedImagesToAlbum } from './album'
 import pasteTemplate from '~/main/utils/pasteTemplate'
-import { AlbumDB } from '~/main/apis/core/datastore'
 import { handleCopyUrl, handleUrlEncodeWithSetting, showNotification } from '~/main/utils/common'
 import { T } from '~/main/i18n/index'
 import logger from '@core/picgo/logger'
@@ -34,7 +34,7 @@ export const uploadClipboardFilesWithInfo = async (options?: UploadOptions, webC
           // icon: img[0].imgUrl
         })
       }, 100)
-      await AlbumDB.getInstance().insert(img[0])
+      await registerUploadedImagesToAlbum([img[0]])
       // trayWindow just be created in mac/windows, not in linux
       const trayWindow = windowManager.get(IWindowList.TRAY_WINDOW)
       if (trayWindow && !trayWindow.webContents.isDestroyed()) {
@@ -80,8 +80,8 @@ export const uploadSelectedFilesWithInfo = async (webContents: WebContents, file
           // icon: files[i].path
         })
       }, i * 100)
-      await AlbumDB.getInstance().insert(imgs[i])
     }
+    await registerUploadedImagesToAlbum(imgs)
     handleCopyUrl(pasteText.join('\n'))
     // trayWindow just be created in mac/windows, not in linux
     const trayWindow = windowManager.get(IWindowList.TRAY_WINDOW)

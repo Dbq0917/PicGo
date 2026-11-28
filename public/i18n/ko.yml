@@ -7,6 +7,8 @@ PRIVACY_TERMS_AGREEMENT: 개인정보 처리방침 및 이용약관 동의
 RELOAD_APP: 앱 새로고침
 UPLOAD_FAILED: 업로드 실패
 UPLOAD_SUCCEED: 업로드 성공
+ALBUM_REGISTER_FAILED: 앨범 등록 실패
+ALBUM_REGISTER_FAILED_TIPS: 이미지는 업로드되었지만 앨범에 저장하지 못했습니다. ${files}. 나중에 앨범에서 다시 업로드하지 않고 재등록할 수 있습니다.
 UPLOAD_PROGRESS: 업로드 진행률
 OPERATION_FAILED: 작업 실패
 OPERATION_SUCCEED: 작업 성공

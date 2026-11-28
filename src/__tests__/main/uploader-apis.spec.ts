@@ -24,6 +24,7 @@ const mocks = vi.hoisted(() => {
     configValues,
     getConfigMock: vi.fn(),
     loggerInfoMock: vi.fn(),
+    loggerErrorMock: vi.fn(),
     uploadMock: vi.fn(),
     uploadWithBuildInClipboardMock: vi.fn(),
     getAvailableWindowMock: vi.fn(),
@@ -46,7 +47,8 @@ vi.mock('@core/picgo', () => ({
 
 vi.mock('@core/picgo/logger', () => ({
   default: {
-    info: mocks.loggerInfoMock
+    info: mocks.loggerInfoMock,
+    error: mocks.loggerErrorMock
   }
 }))
 
@@ -347,5 +349,78 @@ describe('main uploader API helpers', () => {
     expect(mocks.handleUrlEncodeWithSettingMock).toHaveBeenNthCalledWith(2, images[1].imgUrl)
     expect(mocks.albumInsertMock).toHaveBeenNthCalledWith(1, images[0])
     expect(mocks.albumInsertMock).toHaveBeenNthCalledWith(2, images[1])
+  })
+
+  it('treats clipboard upload as successful when album registration fails', async () => {
+    const image: ImgInfo = {
+      imgUrl: 'https://raw.example/clipboard.png',
+      fileName: 'clipboard.png',
+      extname: '.png'
+    }
+    mocks.uploadMock.mockResolvedValue([image])
+    mocks.albumInsertMock.mockRejectedValue(new Error('disk full'))
+
+    const result = await uploadClipboardFilesWithInfo()
+    vi.runOnlyPendingTimers()
+
+    expect(result).toEqual([image])
+    expect(mocks.handleCopyUrlMock).toHaveBeenCalledWith(`paste:${IPasteStyle.MARKDOWN}:${image.imgUrl}:$url`)
+    expect(mocks.albumInsertMock).toHaveBeenCalledWith(image)
+    expect(mocks.loggerErrorMock).toHaveBeenCalled()
+    expect(mocks.showNotificationMock).toHaveBeenCalledWith({
+      title: 't:ALBUM_REGISTER_FAILED',
+      body: 't:ALBUM_REGISTER_FAILED_TIPS'
+    })
+    expect(trayWindow.webContents.send).toHaveBeenCalledWith(IRPCActionType.UPLOAD_COMPLETED, [image])
+    expect(settingWindow.webContents.send).toHaveBeenCalledWith(IRPCActionType.UPDATE_ALBUM)
+  })
+
+  it('registers each selected file independently so one failure does not abort the batch', async () => {
+    const webContents = createWebContents()
+    const files: IFileWithPath[] = [{ path: '/tmp/a.png' }, { path: '/tmp/b.png' }, { path: '/tmp/c.png' }]
+    const images: ImgInfo[] = [
+      { imgUrl: 'https://raw.example/a.png', fileName: 'a.png' },
+      { imgUrl: 'https://raw.example/b.png', fileName: 'b.png' },
+      { imgUrl: 'https://raw.example/c.png', fileName: 'c.png' }
+    ]
+    mocks.uploadMock.mockResolvedValue(images)
+    mocks.albumInsertMock
+      .mockResolvedValueOnce(undefined)
+      .mockRejectedValueOnce(new Error('database locked'))
+      .mockResolvedValueOnce(undefined)
+
+    const result = await uploadSelectedFilesWithInfo(asWebContents(webContents), files)
+    vi.runOnlyPendingTimers()
+
+    expect(result).toEqual(images)
+    expect(mocks.albumInsertMock).toHaveBeenCalledTimes(3)
+    expect(mocks.handleCopyUrlMock).toHaveBeenCalledWith([
+      `paste:${IPasteStyle.MARKDOWN}:${images[0].imgUrl}:$url`,
+      `paste:${IPasteStyle.MARKDOWN}:${images[1].imgUrl}:$url`,
+      `paste:${IPasteStyle.MARKDOWN}:${images[2].imgUrl}:$url`
+    ].join('\n'))
+    expect(mocks.showNotificationMock).toHaveBeenCalledWith({
+      title: 't:ALBUM_REGISTER_FAILED',
+      body: 't:ALBUM_REGISTER_FAILED_TIPS'
+    })
+    expect(trayWindow.webContents.send).toHaveBeenCalledWith(IRPCActionType.UPLOAD_COMPLETED, images)
+    expect(settingWindow.webContents.send).toHaveBeenCalledWith(IRPCActionType.UPDATE_ALBUM)
+  })
+
+  it('does not notify when every selected file registers successfully', async () => {
+    const webContents = createWebContents()
+    const images: ImgInfo[] = [
+      { imgUrl: 'https://raw.example/a.png', fileName: 'a.png' },
+      { imgUrl: 'https://raw.example/b.png', fileName: 'b.png' }
+    ]
+    mocks.uploadMock.mockResolvedValue(images)
+
+    await uploadSelectedFilesWithInfo(asWebContents(webContents), [{ path: '/tmp/a.png' }, { path: '/tmp/b.png' }])
+    vi.runOnlyPendingTimers()
+
+    expect(mocks.albumInsertMock).toHaveBeenCalledTimes(2)
+    expect(mocks.showNotificationMock).not.toHaveBeenCalledWith(
+      expect.objectContaining({ title: 't:ALBUM_REGISTER_FAILED' })
+    )
   })
 })

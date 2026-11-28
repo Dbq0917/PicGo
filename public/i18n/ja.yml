@@ -7,6 +7,8 @@ PRIVACY_TERMS_AGREEMENT: プライバシーポリシーと利用規約への同�
 RELOAD_APP: アプリを再読み込み
 UPLOAD_FAILED: アップロード失敗
 UPLOAD_SUCCEED: アップロード成功
+ALBUM_REGISTER_FAILED: アルバム登録失敗
+ALBUM_REGISTER_FAILED_TIPS: 画像はアップロードされましたが、アルバムへの保存に失敗しました：${files}。後でアルバムから再登録できます。再アップロードは不要です。
 UPLOAD_PROGRESS: アップロード進行状況
 OPERATION_FAILED: 操作失敗
 OPERATION_SUCCEED: 操作成功

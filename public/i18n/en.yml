@@ -7,6 +7,8 @@ PRIVACY_TERMS_AGREEMENT: Privacy & Terms Agreement
 RELOAD_APP: Reload App
 UPLOAD_FAILED: Upload Failed
 UPLOAD_SUCCEED: Upload Succeed
+ALBUM_REGISTER_FAILED: Album Registration Failed
+ALBUM_REGISTER_FAILED_TIPS: "The images were uploaded successfully, but saving them to the album failed: ${files}. You can re-register them in the album later without re-uploading."
 UPLOAD_PROGRESS: Upload Progress
 OPERATION_FAILED: Operation Failed
 OPERATION_SUCCEED: Operation Succeed
