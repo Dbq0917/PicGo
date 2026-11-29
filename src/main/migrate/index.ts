@@ -1,7 +1,8 @@
-import { DBStore } from '@picgo/store'
+import type { DBStore } from '@picgo/store'
+import { createHash } from 'node:crypto'
 import path from 'path'
 import fse from 'fs-extra'
-import { PicGo as PicGoCore } from 'picgo'
+import type { PicGo as PicGoCore } from 'picgo'
 import { T } from '~/main/i18n'
 import { SHORTKEY_COMMAND_UPLOAD } from 'apis/core/bus/constants'
 // from v2.1.2
@@ -39,6 +40,21 @@ const updateShortKeyFromVersion212 = (picgo: PicGoCore) => {
   return false
 }
 
+const ALBUM_MIGRATION_ID_PREFIX = 'migrate-2.3.0-'
+
+type MigratedAlbumItem = ImgInfo & { id: string }
+
+const prepareAlbumMigration = (album: ImgInfo[]): MigratedAlbumItem[] => {
+  return album.map((item, index) => {
+    if (typeof item.id === 'string' && item.id.trim() !== '') {
+      return { ...item, id: item.id }
+    }
+    const fingerprint = `${index}:${JSON.stringify(item)}`
+    const id = `${ALBUM_MIGRATION_ID_PREFIX}${createHash('sha256').update(fingerprint).digest('hex')}`
+    return { ...item, id }
+  })
+}
+
 const migrateAlbumFromVersion230 = async (albumDB: DBStore, picgo: PicGoCore) => {
   const originAlbum = picgo.getConfig<ImgInfo[] | undefined>('uploaded')
   // if hasMigrate, we don't need to migrate
@@ -53,7 +69,17 @@ const migrateAlbumFromVersion230 = async (albumDB: DBStore, picgo: PicGoCore) =>
     if (fse.existsSync(configBakPath)) {
       fse.copyFileSync(configPath, configBakPath)
     }
-    await albumDB.insertMany(originAlbum)
+    const migratedAlbum = prepareAlbumMigration(originAlbum)
+    const existingAlbum = await albumDB.get()
+    const existingIds = new Set(
+      existingAlbum.data
+        .map(item => item.id)
+        .filter((id): id is string => typeof id === 'string' && id !== '')
+    )
+    const pendingAlbum = migratedAlbum.filter(item => !existingIds.has(item.id))
+    if (pendingAlbum.length > 0) {
+      await albumDB.insertMany(pendingAlbum)
+    }
     picgo.saveConfig({
       uploaded: [],
       __migrateUploaded: true
